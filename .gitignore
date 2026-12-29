@@ -1,0 +1,3 @@
+# Source data includes licensed series (CRSP, Ibbotson); keep it out of this public repo
+data/
+__pycache__/
