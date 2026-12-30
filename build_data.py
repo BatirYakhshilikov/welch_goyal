@@ -170,3 +170,5 @@ if __name__ == "__main__":
     target.parent.mkdir(parents=True, exist_ok=True)
     panel.to_csv(target)
     print(f"Wrote {target}: {panel.shape[0]} years, {panel.shape[1]} columns")
+
+summary_plot(panel,target.parent)
