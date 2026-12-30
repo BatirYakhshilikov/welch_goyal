@@ -1,17 +1,16 @@
 """Build the clean annual predictor panel for Welch and Goyal (2008).
 
-    python build_data.py data/PredictorData.xls data/annual_panel.csv
+    python build_data.py data/PredictorData.xls data/panel.csv
 
 Input is Amit Goyal's PredictorData workbook ("Original data (up to 2005)").
 Rows are calendar years and every column is dated to the year it is observed.
-To forecast, lag the predictors: premium in year t on predictor in year t-1.
 """
 import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-
+import matplotlib.pyplot as plt
 RAW_COLUMNS = ["Index", "D12", "E12", "b/m", "tbl", "AAA", "BAA", "lty", "ntis",
                "Rfree", "infl", "ltr", "corpr", "svar", "CRSP_SPvw"]
 PREDICTORS = ["dp", "dy", "ep", "de", "tbl", "lty", "ltr", "tms", "dfy", "dfr",
@@ -117,7 +116,49 @@ def compare_with_paper(panel):
     t["diff"] = t["panel"] - t["paper"]
     return t
 
-
+def summary_plot(panel,folder):
+    def summary(df):
+      """
+      Get summary tables for given dataframe (annual panel, both from 1871 and from 1926 onward, the latter having no missing values)
+      """
+        df_sum=df.describe()
+        df_sum=df_sum.iloc[:,1:]
+      return df_sum
+    #note on the two summary tables: full data will be used for time series, partial data only used for comparison
+    table_1=summary(panel)
+    table_2=summary(panel[-80:-1])
+    table_1.to_csv(folder/"summary_table_full.csv")
+    table_2.to_csv(folder/"summary_table_partial.csv")
+    #process panel safely (avoid KeyError if 'year' is already the index)
+    if 'year' in panel.columns:
+        panel=panel.set_index('year')
+    #plot time series
+    fig, axes = plt.subplots(nrows=4, ncols=4, figsize=(15, 15))
+    titles=['Equity Premium',
+            'Equity Premium (CRSP)',
+            'Dividend-Price Ratio',
+            'Dividend-Yield Ratio',
+            'Earnings-Price Ratio',
+            'Dividend-Earnings Ratio',
+            '3-Month T-Bill Rate',
+            'Long-Term Government Bond Yield',
+            'Long-Term Rate on Returns',
+            'Term Spread',
+            'Default Yield Spread',
+            'Default Return Spread',
+            'Stock Variance',
+            'Book-to-Market Ratio',
+            'Net Equity Expansion (NYSE)',
+            'CPI Inflation']
+    for iter_, ax in enumerate(axes.flatten()):
+        index_name = panel.columns[iter_]
+        ax.plot(panel[index_name])
+        ax.set_xlabel('Year', fontsize = 12)
+        ax.set_ylabel(index_name, fontsize = 12)
+        ax.set_title(titles[iter_], fontsize = 12)
+    plt.tight_layout()
+    plt.savefig(folder / "time_series.png", dpi=150)
+    plt.close()
 if __name__ == "__main__":
     if len(sys.argv) != 3:
         sys.exit(__doc__)
